@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#04050c">
-<title>2027 跨年烟花</title>
+<title>2027 跨年烟花 · 典藏版</title>
 <link rel="preconnect" href="https://miaoda.feishu.cn">
 <link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@500;700;900&display=swap">
 <style>
@@ -1709,10 +1709,10 @@ function spawnClick(x, y, smallScale) {
   if (G.finished || G.t < INTRO_LEN) return;
   x = clamp(x, 16, W - 16); y = clamp(y, 50, H - 70);
   const scale = smallScale ?? rand(0.78, 1.0);
-  let mode = G.clickMode;
-  if (mode === "random") mode = choice(CLICK_KINDS);
+  let kindMode = G.clickMode;   // 不能叫 mode：会遮蔽全局演出状态 mode，触发暂时性死区报错
+  if (kindMode === "random") kindMode = choice(CLICK_KINDS);
   const color = choice(chance(0.55) ? WARM_COLORS : PARTY_COLORS);
-  explode(G.sparks, x, y, mode, color, scale);
+  explode(G.sparks, x, y, kindMode, color, scale);
   Audio2.play("boom", (x / W - 0.5) * 1.4, G.t >= FINALE_START ? 0.75 : 0.62);
   haptic(10);
 }
@@ -2238,3 +2238,4 @@ boot();
 </script>
 </body>
 </html>
+
