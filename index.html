@@ -209,14 +209,17 @@
     animation:mascotBob 3.2s ease-in-out infinite;}
   @keyframes mascotBob{0%,100%{transform:translateY(0) rotate(-1deg);}50%{transform:translateY(-.5em) rotate(1deg);}}
 
-  /* ================= 吉祥物（烟花演出 · 只在动作节点出现，其余时间消失） ================= */
+  /* ================= 吉祥物（烟花演出 · 常驻欢呼循环 + 节点动作平滑叠加） ================= */
   #mascotShow{position:fixed;left:calc(var(--sx,0px) + 187 * var(--u,1px));top:calc(var(--sy,0px) + 817 * var(--u,1px));
     width:calc(320 * var(--u,1px));height:calc(270 * var(--u,1px));z-index:6;pointer-events:none;opacity:0;
-    transition:opacity .12s ease;}
-  #mascotShow.on.acting{opacity:1;}
-  /* 透明动作动画（跳跃欢呼 / 指向天空 / 转身鞠躬 / 捂耳笑） */
-  #mascotShow .mact{position:absolute;left:calc(63.5 * var(--u,1px));top:calc(-3 * var(--u,1px));
-    width:calc(220 * var(--u,1px));height:calc(240 * var(--u,1px));opacity:0;pointer-events:none;}
+    transition:opacity .35s ease;}
+  #mascotShow.on{opacity:1;}
+  /* 基础层：举双烟花跳跃欢呼（常驻循环）；叠加层：指向天空 / 转身鞠躬 / 捂耳笑，同站位交叉淡入淡出 */
+  #mascotShow .mcheer,#mascotShow .mact{position:absolute;left:calc(63.5 * var(--u,1px));top:calc(-3 * var(--u,1px));
+    width:calc(220 * var(--u,1px));height:calc(240 * var(--u,1px));pointer-events:none;}
+  #mascotShow .mcheer{opacity:1;transition:opacity .22s ease;}
+  #mascotShow .mact{opacity:0;transition:opacity .22s ease;}
+  #mascotShow.acting .mcheer{opacity:0;}
   #mascotShow.acting .mact.on{opacity:1;}
 
   /* ================= 终章落幕文字 ================= */
@@ -318,6 +321,8 @@
 
 <!-- ===== 贯穿全程的吉祥物 ===== -->
 <div id="mascotShow">
+  <img class="mcheer" id="mascotCheer" alt="" draggable="false"
+    src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XnljbSUTjosmhUxq08Ycy9UenFb">
   <img class="mact" id="mascotActA" alt="" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
   <img class="mact" id="mascotActB" alt="" draggable="false" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
 </div>
@@ -374,10 +379,10 @@ const bless1El    = document.getElementById("bless1");
 const bless2El    = document.getElementById("bless2");
 const confirmBtn  = document.getElementById("confirmBtn");
 const mascotShow  = document.getElementById("mascotShow");
+const mascotCheer = document.getElementById("mascotCheer");
 const actImgs = [document.getElementById("mascotActA"), document.getElementById("mascotActB")];
 const BLANK_IMG = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const ACTS = {
-  cheer: { src: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XnljbSUTjosmhUxq08Ycy9UenFb", ms: 1333 }, // 举双烟花跳跃欢呼（循环）
   point: { src: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KRXtbHyQUo7UPTxm991cGfqGnvb", ms: 2333 }, // 指向天空（往返循环）
   bow:   { src: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SfDQb6aUnoxQ5QxoiJfcrBFMnLe", ms: 1417 }, // 转身鞠躬
   cover: { src: "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ObkZbjq9BoarrOx5nDScQIgqnmb", ms: 917 }   // 捂耳笑（往返循环）
@@ -385,6 +390,7 @@ const ACTS = {
 let actTimer = null, actKey = null, actFlip = 0, actsPreloaded = false;
 function preloadActs() {
   if (actsPreloaded) return; actsPreloaded = true;
+  const base = new Image(); base.src = mascotCheer.src;
   for (const k in ACTS) { const im = new Image(); im.src = ACTS[k].src; }
 }
 function playAct(key, ms) {
@@ -392,14 +398,14 @@ function playAct(key, ms) {
   clearTimeout(actTimer);
   actKey = key;
   actFlip ^= 1;
-  const img = actImgs[actFlip], prev = actImgs[actFlip ^ 1];
+  const img = actImgs[actFlip];
   let done = false;
   const show = () => {
     if (done || actKey !== key) return; done = true;
-    prev.classList.remove("on");
+    actImgs.forEach(im => { if (im !== img) im.classList.remove("on"); });
     img.classList.add("on");
     mascotShow.classList.add("acting");
-    setTimeout(() => { if (!prev.classList.contains("on")) prev.src = BLANK_IMG; }, 90);
+    setTimeout(() => { actImgs.forEach(im => { if (im !== img && !im.classList.contains("on")) im.src = BLANK_IMG; }); }, 240);
   };
   img.classList.remove("on");
   img.src = BLANK_IMG;
@@ -414,7 +420,7 @@ function stopAct() {
   clearTimeout(actTimer); actTimer = null; actKey = null;
   mascotShow.classList.remove("acting");
   actImgs.forEach(im => im.classList.remove("on"));
-  setTimeout(() => { if (!mascotShow.classList.contains("acting")) actImgs.forEach(im => { if (!im.classList.contains("on")) im.src = BLANK_IMG; }); }, 70);
+  setTimeout(() => { actImgs.forEach(im => { if (!im.classList.contains("on")) im.src = BLANK_IMG; }); }, 240);
 }
 const endingEl    = document.getElementById("ending");
 const againBtn    = document.getElementById("again");
@@ -1840,6 +1846,8 @@ function updateAmbient(dt) {
 
 function update(dt) {
   G.t += dt;
+  // 倒计时前的点阵提示播完后，小福星登场并常驻欢呼
+  if (mode === "show" && G.t >= INTRO_LEN && !mascotShow.classList.contains("on")) mascotShow.classList.add("on");
   if (G.pendingBooms.length) {
     const due = [], keep = [];
     for (const b of G.pendingBooms) (b[0] <= G.t ? due : keep).push(b);
@@ -1853,12 +1861,8 @@ function update(dt) {
   while (G.nextScript < SCRIPT.length && G.t >= SCRIPT[G.nextScript][1]) {
     const [text, , fs, hold] = SCRIPT[G.nextScript];
     const isCD = G.t < 9.0;
-    // 吉祥物真实动作：倒计时轻跳→2027/新年快乐欢呼→财富+∞ 起跳→平安喜乐捂耳笑→万事顺意指天
-    if (text === "5" || text === "3" || text === "1") playAct("cheer", 1400);
-    else if (text === "2027") playAct("cheer", 2500);
-    else if (text === "新年快乐") playAct("cheer", 1900);
-    else if (text === "财富+∞") playAct("cheer", 2700);
-    else if (text === "平安喜乐") playAct("cover", 1100);
+    // 吉祥物基础层常驻“举双烟花欢呼”循环；节点只叠加特殊动作，结束后交叉淡回欢呼
+    if (text === "平安喜乐") playAct("cover", 1100);
     else if (text === "万事顺意") playAct("point", 2350);
     // 新一句登场前，让上一句快速散场，避免两段点阵叠成糊块
     for (const r of G.runs) r.hurry();
@@ -1871,7 +1875,6 @@ function update(dt) {
   const finale = G.t >= FINALE_START;
   if (finale && !G.finaleLaunched) {
     G.finaleLaunched = true;
-    playAct("cheer", 15000);   // 终章连拍持续举双烟花欢呼
     for (let i = 0; i < 1; i++) spawnRocket(true);
   }
   if (G.t >= G.nextRocket && G.t >= FIREWORK_START && G.t < FINALE_LAUNCH_UNTIL) {
@@ -2118,19 +2121,16 @@ confirmBtn.addEventListener("click", e => {
   cardLeaving = true;
   ensureAudio(true);
   Audio2.resume();
-  // 与卡片同色系的金粉礼花
-  explode(G.sparks, W * 0.5, H * 0.40, "chrys", [255, 150, 170], 1.12, [255, 205, 130]);
-  Audio2.play("boom", 0, 0.72);
+  // 先进入 4 秒点阵提示（此时不放烟花），随后再接倒计时
   haptic(14);
   cardPanel.classList.add("gone");
   setTimeout(() => {
     cardPanel.classList.remove("on", "gone");
     mode = "show";
     document.body.classList.remove("card-mode");
-    reset({ withIntro: false, keepFx: true });
-    G.t = INTRO_LEN - 0.22;   // 跳过已被祝福卡替代的开场引导，0.6s 后直接出“5”
+    reset({ withIntro: true, keepFx: true });
+    G.t = 0;   // 恢复倒计时前的点阵提示“轻触屏幕参与互动 / 一起来放烟花，贺新年吧”，约 4 秒后进入倒计时
     mascotShow.classList.remove("ending");
-    mascotShow.classList.add("on");
     ensureAudio();
     cardLeaving = false;
   }, 520);
